@@ -30,6 +30,13 @@
     "비": "🌧️",
     "눈": "❄️",
   };
+  const MOOD_ICONS = {
+    "최고": "😄",
+    "좋음": "🙂",
+    "보통": "😐",
+    "별로": "🙁",
+    "최악": "😖",
+  };
   const EVENT_TYPES = {
     schedule: { label: "일정", icon: "" },
     anniversary: { label: "기념일", icon: "🎂" },
@@ -87,6 +94,7 @@
     prevPeriodBtn: document.getElementById("prev-period-btn"),
     nextPeriodBtn: document.getElementById("next-period-btn"),
     todayBtn: document.getElementById("today-btn"),
+    periodUnitLabel: document.getElementById("period-unit-label"),
 
     monthView: document.getElementById("month-view"),
     weekView: document.getElementById("week-view"),
@@ -99,6 +107,7 @@
     newDiaryBtn: document.getElementById("new-diary-btn"),
     dayDiaryList: document.getElementById("day-diary-list"),
     dayDiaryEmpty: document.getElementById("day-diary-empty"),
+    diaryPdfBtn: document.getElementById("diary-pdf-btn"),
 
     todoCountLabel: document.getElementById("todo-count-label"),
     todoForm: document.getElementById("todo-form"),
@@ -132,6 +141,16 @@
     diaryTitle: document.getElementById("diary-title"),
     diaryContent: document.getElementById("diary-content"),
     weatherBtns: document.querySelectorAll(".weather-btn"),
+    moodBtns: document.querySelectorAll(".mood-btn"),
+
+    pdfModal: document.getElementById("pdf-modal"),
+    closePdfBtn: document.getElementById("close-pdf-btn"),
+    cancelPdfBtn: document.getElementById("cancel-pdf-btn"),
+    pdfForm: document.getElementById("pdf-form"),
+    pdfStartDate: document.getElementById("pdf-start-date"),
+    pdfEndDate: document.getElementById("pdf-end-date"),
+    pdfRangeSummary: document.getElementById("pdf-range-summary"),
+    pdfExportBtn: document.getElementById("pdf-export-btn"),
 
     eventModal: document.getElementById("event-modal"),
     closeEventBtn: document.getElementById("close-event-btn"),
@@ -159,6 +178,7 @@
     selectedDateKey: "",
     selectedColor: "indigo",
     selectedWeather: "맑음",
+    selectedMood: "보통",
     editingDiary: null, // { dateKey, id } | null (새 일기)
     editingEvent: null, // { dateKey, id } | null
     editSelectedColor: "indigo",
@@ -328,6 +348,7 @@
       id: typeof item.id === "string" && item.id ? item.id : generateId(),
       date: dateKey,
       weather: WEATHER_ICONS[item.weather] ? item.weather : "맑음",
+      mood: MOOD_ICONS[item.mood] ? item.mood : "",
       title,
       content,
       createdAt: asTimestamp(item.createdAt) || asTimestamp(item.updatedAt),
@@ -721,6 +742,8 @@
     els.backToWeekBtn.hidden = !isDay;
     els.openDiaryBtn.hidden = !isDay;
 
+    els.periodUnitLabel.textContent = isMonth ? "월" : isWeek ? "주" : "일";
+
     if (isMonth) {
       els.prevPeriodBtn.setAttribute("aria-label", "이전 달");
       els.prevPeriodBtn.title = "이전 달";
@@ -985,7 +1008,9 @@
       const meta = document.createElement("div");
       meta.className = "day-diary-meta";
       const icon = WEATHER_ICONS[diary.weather] || "📝";
-      meta.textContent = `${icon} ${diary.weather}`;
+      meta.textContent = diary.mood
+        ? `${icon} ${diary.weather} · ${MOOD_ICONS[diary.mood] || ""} ${diary.mood}`
+        : `${icon} ${diary.weather}`;
 
       const title = document.createElement("h3");
       title.className = "day-diary-title";
@@ -1630,6 +1655,16 @@
     });
   }
 
+  function setMoodSelection(mood) {
+    const target = MOOD_ICONS[mood] ? mood : "보통";
+    state.selectedMood = target;
+    els.moodBtns.forEach((btn) => {
+      const active = btn.dataset.mood === target;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", String(active));
+    });
+  }
+
   function diaryCountExcludingEditing(dateKey) {
     const diaries = getDayDiaries(dateKey);
     if (state.editingDiary && state.editingDiary.dateKey === dateKey) {
@@ -1668,6 +1703,7 @@
     els.diaryModalTitle.textContent = "새 일기";
     els.diaryDate.value = dateKey;
     setWeatherSelection("맑음");
+    setMoodSelection("보통");
     els.diaryTitle.value = "";
     els.diaryContent.value = "";
     els.deleteDiaryBtn.hidden = true;
@@ -1681,6 +1717,7 @@
     els.diaryModalTitle.textContent = "일기 수정";
     els.diaryDate.value = dateKey;
     setWeatherSelection(diary.weather);
+    setMoodSelection(diary.mood || "보통");
     els.diaryTitle.value = diary.title;
     els.diaryContent.value = diary.content;
     els.deleteDiaryBtn.hidden = false;
@@ -1728,6 +1765,7 @@
         id: state.editingDiary.id,
         date: dateKey,
         weather: state.selectedWeather,
+        mood: state.selectedMood,
         title: title.slice(0, 100),
         content,
         createdAt: existing ? existing.createdAt : now,
@@ -1744,6 +1782,7 @@
         id: generateId(),
         date: dateKey,
         weather: state.selectedWeather,
+        mood: state.selectedMood,
         title: title.slice(0, 100),
         content,
         createdAt: now,
@@ -1780,6 +1819,177 @@
     closeDiaryModal();
     renderAll();
     showToast("일기를 삭제했어요.");
+  }
+
+
+  /* ---------- 일기 PDF 저장 ---------- */
+
+  function collectDiariesInRange(startKey, endKey) {
+    const days = [];
+    let total = 0;
+    Object.keys(state.data.diariesByDate)
+      .filter((dateKey) => dateKey >= startKey && dateKey <= endKey)
+      .sort()
+      .forEach((dateKey) => {
+        const diaries = getDayDiaries(dateKey);
+        if (diaries.length === 0) return;
+        days.push({ dateKey, diaries });
+        total += diaries.length;
+      });
+    return { days, total };
+  }
+
+  function updatePdfRangeSummary() {
+    const startKey = els.pdfStartDate.value;
+    const endKey = els.pdfEndDate.value;
+    let message = "";
+    let valid = false;
+    if (!isValidDateKey(startKey) || !isValidDateKey(endKey)) {
+      message = "시작 날짜와 끝 날짜를 선택해 주세요.";
+    } else if (startKey > endKey) {
+      message = "시작 날짜가 끝 날짜보다 늦어요. 기간을 다시 선택해 주세요.";
+    } else {
+      const { days, total } = collectDiariesInRange(startKey, endKey);
+      if (total === 0) {
+        message = `${formatDateKeyKo(startKey)} ~ ${formatDateKeyKo(endKey)} 기간에 저장할 일기가 없어요.`;
+      } else {
+        valid = true;
+        message = `${formatDateKeyKo(startKey)} ~ ${formatDateKeyKo(endKey)} · 일기 ${total}개 (${days.length}일치, 하루가 한 페이지에서 시작합니다)`;
+      }
+    }
+    els.pdfRangeSummary.textContent = message;
+    els.pdfRangeSummary.classList.toggle("is-invalid", !valid);
+    els.pdfExportBtn.disabled = !valid;
+    return valid;
+  }
+
+  function openPdfModal() {
+    state.modalReturnFocus = document.activeElement;
+    els.pdfStartDate.value = state.selectedDateKey;
+    els.pdfEndDate.value = state.selectedDateKey;
+    els.pdfModal.hidden = false;
+    updatePdfRangeSummary();
+    els.pdfStartDate.focus();
+  }
+
+  function closePdfModal() {
+    if (els.pdfModal.hidden) return;
+    els.pdfModal.hidden = true;
+    const target = state.modalReturnFocus;
+    state.modalReturnFocus = null;
+    if (target && typeof target.focus === "function" && document.contains(target)) {
+      target.focus();
+    }
+  }
+
+  function buildDiaryPrintFrame(days) {
+    const iframe = document.createElement("iframe");
+    iframe.className = "diary-print-frame";
+    iframe.title = "일기 PDF 인쇄";
+    iframe.setAttribute("aria-hidden", "true");
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentDocument;
+    if (!doc || !doc.head || !doc.body) {
+      iframe.remove();
+      return null;
+    }
+    doc.title = "일기";
+
+    const style = doc.createElement("style");
+    style.textContent = [
+      "@page { size: A4; margin: 18mm 16mm; }",
+      "* { box-sizing: border-box; }",
+      "body { margin: 0; font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif; color: #111827; line-height: 1.7; }",
+      ".diary-print-day { break-before: page; page-break-before: always; }",
+      ".diary-print-day:first-child { break-before: auto; page-break-before: auto; }",
+      ".diary-print-date { margin: 0 0 4px; font-size: 20px; font-weight: 700; }",
+      ".diary-print-entry { margin-top: 22px; }",
+      ".diary-print-entry:first-of-type { margin-top: 14px; }",
+      ".diary-print-title { margin: 0 0 4px; font-size: 16px; font-weight: 700; break-after: avoid; }",
+      ".diary-print-meta { margin: 0 0 10px; font-size: 12.5px; color: #4b5563; }",
+      ".diary-print-content { margin: 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }",
+    ].join("\n");
+    doc.head.appendChild(style);
+
+    days.forEach(({ dateKey, diaries }) => {
+      const section = doc.createElement("section");
+      section.className = "diary-print-day";
+
+      const heading = doc.createElement("h1");
+      heading.className = "diary-print-date";
+      const d = parseDateKey(dateKey);
+      heading.textContent = `${formatDateKeyKo(dateKey)} (${WEEKDAYS_KO[d.getDay()]})`;
+      section.appendChild(heading);
+
+      diaries.forEach((diary) => {
+        const article = doc.createElement("article");
+        article.className = "diary-print-entry";
+
+        const title = doc.createElement("h2");
+        title.className = "diary-print-title";
+        title.textContent = diary.title || "(제목 없음)";
+
+        const meta = doc.createElement("p");
+        meta.className = "diary-print-meta";
+        const weatherIcon = WEATHER_ICONS[diary.weather] || "📝";
+        meta.textContent = diary.mood
+          ? `${weatherIcon} ${diary.weather} · ${MOOD_ICONS[diary.mood] || ""} 기분 ${diary.mood}`
+          : `${weatherIcon} ${diary.weather}`;
+
+        const content = doc.createElement("p");
+        content.className = "diary-print-content";
+        content.textContent = diary.content;
+
+        article.append(title, meta, content);
+        section.appendChild(article);
+      });
+
+      doc.body.appendChild(section);
+    });
+
+    return iframe;
+  }
+
+  function exportDiaryPdf(event) {
+    event.preventDefault();
+    const startKey = els.pdfStartDate.value;
+    const endKey = els.pdfEndDate.value;
+    if (!isValidDateKey(startKey) || !isValidDateKey(endKey) || startKey > endKey) {
+      updatePdfRangeSummary();
+      showToast("기간을 다시 선택해 주세요.");
+      return;
+    }
+    const { days, total } = collectDiariesInRange(startKey, endKey);
+    if (total === 0) {
+      updatePdfRangeSummary();
+      showToast("선택한 기간에 저장할 일기가 없어요.");
+      return;
+    }
+
+    const iframe = buildDiaryPrintFrame(days);
+    if (!iframe || !iframe.contentWindow || typeof iframe.contentWindow.print !== "function") {
+      if (iframe) iframe.remove();
+      showToast("인쇄 창을 열 수 없어요. 브라우저 설정을 확인해 주세요.", 5000);
+      return;
+    }
+
+    closePdfModal();
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch {
+      iframe.remove();
+      showToast("인쇄 창을 열 수 없어요. 브라우저 설정을 확인해 주세요.", 5000);
+      return;
+    }
+    // 인쇄 대화상자가 문서를 읽을 시간을 준 뒤 정리한다.
+    window.setTimeout(() => iframe.remove(), 60000);
+    if (iframe.contentWindow.addEventListener) {
+      iframe.contentWindow.addEventListener("afterprint", () => {
+        window.setTimeout(() => iframe.remove(), 500);
+      });
+    }
   }
 
   function trapModalTab(event, modalEl) {
@@ -1961,6 +2171,23 @@
     btn.addEventListener("click", () => setWeatherSelection(btn.dataset.weather));
   });
 
+  els.moodBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setMoodSelection(btn.dataset.mood));
+  });
+
+  els.diaryPdfBtn.addEventListener("click", openPdfModal);
+  els.pdfStartDate.addEventListener("change", updatePdfRangeSummary);
+  els.pdfStartDate.addEventListener("input", updatePdfRangeSummary);
+  els.pdfEndDate.addEventListener("change", updatePdfRangeSummary);
+  els.pdfEndDate.addEventListener("input", updatePdfRangeSummary);
+  els.pdfForm.addEventListener("submit", exportDiaryPdf);
+  els.closePdfBtn.addEventListener("click", closePdfModal);
+  els.cancelPdfBtn.addEventListener("click", closePdfModal);
+
+  els.pdfModal.addEventListener("click", (event) => {
+    if (event.target === els.pdfModal) closePdfModal();
+  });
+
   // 날짜를 바꿔도 작성 중인 제목·내용·날씨는 그대로 둔다. 개수 안내만 갱신한다.
   els.diaryDate.addEventListener("change", updateDiaryDateHint);
   els.diaryDate.addEventListener("input", updateDiaryDateHint);
@@ -1987,11 +2214,13 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    const openModal = !els.eventModal.hidden
-      ? { el: els.eventModal, close: closeEventModal }
-      : !els.diaryModal.hidden
-        ? { el: els.diaryModal, close: closeDiaryModal }
-        : null;
+    const openModal = !els.pdfModal.hidden
+      ? { el: els.pdfModal, close: closePdfModal }
+      : !els.eventModal.hidden
+        ? { el: els.eventModal, close: closeEventModal }
+        : !els.diaryModal.hidden
+          ? { el: els.diaryModal, close: closeDiaryModal }
+          : null;
     if (!openModal) return;
     if (event.key === "Escape") {
       openModal.close();
