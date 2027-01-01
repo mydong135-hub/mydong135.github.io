@@ -1,0 +1,145 @@
+import { HabitCategory, HabitGoal } from '../types';
+
+export const defaultHabitCategories: HabitCategory[] = [
+  {
+    id: 'sleep',
+    name: '수면',
+    collapsed: false,
+    items: [
+      { id: 'sleep_good', name: '좋음', icon: '😴' },
+      { id: 'sleep_normal', name: '보통', icon: '🛏️' },
+      { id: 'sleep_bad', name: '나쁨', icon: '🥱' },
+      { id: 'sleep_early', name: '일찍 잠', icon: '🌙' },
+    ],
+  },
+  {
+    id: 'health',
+    name: '건강',
+    collapsed: false,
+    items: [
+      { id: 'health_exercise', name: '운동', icon: '🏋️' },
+      { id: 'health_diet', name: '건강식 먹기', icon: '🥗' },
+      { id: 'health_water', name: '물 마시기', icon: '💧' },
+      { id: 'health_walk', name: '걷기', icon: '🚶' },
+    ],
+  },
+  {
+    id: 'hobby',
+    name: '취미',
+    collapsed: false,
+    items: [
+      { id: 'hobby_movie', name: '영화', icon: '🎬' },
+      { id: 'hobby_reading', name: '독서', icon: '📖' },
+      { id: 'hobby_game', name: '게임', icon: '🎮' },
+      { id: 'hobby_rest', name: '휴식', icon: '🛋️' },
+    ],
+  },
+  {
+    id: 'food',
+    name: '음식',
+    collapsed: false,
+    items: [
+      { id: 'food_fastfood', name: '패스트푸드', icon: '🍔' },
+      { id: 'food_homemade', name: '가정식', icon: '🍚' },
+      { id: 'food_restaurant', name: '식당', icon: '🍽️' },
+      { id: 'food_delivery', name: '배달', icon: '🛵' },
+      { id: 'food_nomeat', name: '고기 안 먹기', icon: '🥬' },
+      { id: 'food_nosugar', name: '단 음식 미섭취', icon: '🍬' },
+      { id: 'food_nosoda', name: '소다 미섭취', icon: '🥤' },
+      { id: 'food_noalcohol', name: '금주', icon: '🍸' },
+      { id: 'food_noramen', name: '라면끊기', icon: '🍜' },
+    ],
+  },
+  {
+    id: 'relationship',
+    name: '관계',
+    collapsed: false,
+    items: [
+      { id: 'rel_family', name: '가족', icon: '👨‍👩‍👧' },
+      { id: 'rel_friends', name: '친구', icon: '🧑‍🤝‍🧑' },
+      { id: 'rel_party', name: '파티', icon: '🎉' },
+    ],
+  },
+  {
+    id: 'productivity',
+    name: '생산성',
+    collapsed: false,
+    items: [
+      { id: 'prod_earlystart', name: '일찍 시작하는 하루', icon: '⏰' },
+      { id: 'prod_list', name: '목록 작성', icon: '📝' },
+      { id: 'prod_focus', name: '집중', icon: '🎯' },
+      { id: 'prod_break', name: '휴식', icon: '☕' },
+      { id: 'prod_save', name: '절약', icon: '💰' },
+    ],
+  },
+  {
+    id: 'chores',
+    name: '집안일',
+    collapsed: false,
+    items: [
+      { id: 'chore_shopping', name: '쇼핑', icon: '🛒' },
+      { id: 'chore_cleaning', name: '청소', icon: '🧹' },
+      { id: 'chore_cooking', name: '요리', icon: '🍳' },
+      { id: 'chore_laundry', name: '세탁', icon: '🧺' },
+    ],
+  },
+  {
+    id: 'weather',
+    name: '날씨',
+    collapsed: false,
+    items: [
+      { id: 'weather_sunny', name: '맑음', icon: '☀️' },
+      { id: 'weather_cloudy', name: '흐림', icon: '☁️' },
+      { id: 'weather_rain', name: '비', icon: '🌧️' },
+      { id: 'weather_snow', name: '눈', icon: '❄️' },
+      { id: 'weather_hot', name: '무더위', icon: '🔥' },
+      { id: 'weather_storm', name: '폭풍', icon: '⛈️' },
+      { id: 'weather_wind', name: '바람', icon: '💨' },
+    ],
+  },
+  {
+    id: 'emotion',
+    name: '감정',
+    collapsed: false,
+    items: [
+      { id: 'emo_happy', name: '행복함', icon: '😊' },
+      { id: 'emo_excited', name: '흥분됨', icon: '🤩' },
+      { id: 'emo_grateful', name: '감사함', icon: '🙏' },
+      { id: 'emo_relaxed', name: '편안함', icon: '😌' },
+      { id: 'emo_satisfied', name: '만족', icon: '☺️' },
+      { id: 'emo_tired', name: '지침', icon: '😩' },
+      { id: 'emo_unsure', name: '불확실', icon: '😕' },
+      { id: 'emo_bored', name: '지루함', icon: '😑' },
+      { id: 'emo_anxious', name: '불안함', icon: '😰' },
+      { id: 'emo_angry', name: '화남', icon: '😠' },
+      { id: 'emo_stressed', name: '스트레스', icon: '🤯' },
+      { id: 'emo_sad', name: '슬픔', icon: '😢' },
+      { id: 'emo_hopeless', name: '절망적', icon: '😞' },
+    ],
+  },
+  {
+    id: 'goals_cat',
+    name: '목표',
+    collapsed: false,
+    items: [{ id: 'goal_nospend', name: '무지출', icon: '🪙' }],
+  },
+];
+
+export const defaultGoals: HabitGoal[] = [
+  {
+    id: 'goal_sobriety',
+    name: '금주',
+    icon: '🍸',
+    description: '더 건강한 생활 — 매일 금주 유지하기',
+    targetDaysPerWeek: 7,
+    color: '#10B981',
+  },
+  {
+    id: 'goal_saving',
+    name: '절약',
+    icon: '💰',
+    description: '불필요한 지출 줄이기',
+    targetDaysPerWeek: 5,
+    color: '#38BDF8',
+  },
+];
