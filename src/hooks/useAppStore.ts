@@ -202,6 +202,22 @@ export function useAppStore() {
     });
   }, []);
 
+  const updateGoal = useCallback((id: string, patch: Partial<Omit<HabitGoal, 'id'>>) => {
+    setGoals((prev) => {
+      const next = prev.map((g) => (g.id === id ? { ...g, ...patch } : g));
+      void storage.saveGoals(next);
+      return next;
+    });
+  }, []);
+
+  const deleteGoal = useCallback((id: string) => {
+    setGoals((prev) => {
+      const next = prev.filter((g) => g.id !== id);
+      void storage.saveGoals(next);
+      return next;
+    });
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -232,6 +248,8 @@ export function useAppStore() {
     updateHabitItem,
     deleteHabitItem,
     addGoal,
+    updateGoal,
+    deleteGoal,
     updateSettings,
   };
 }

@@ -36,6 +36,7 @@ interface AnalyticsViewProps {
   onAddGoal: (goal: Omit<HabitGoal, 'id'>) => void;
   onOpenDailyLog: (dateKey: string) => void;
   onOpenPdf?: () => void;
+  onOpenGoalManager?: () => void;
 }
 
 type AnalyticsTab = 'mood' | 'goals' | 'mood_calendar' | 'photos';
@@ -47,6 +48,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   onAddGoal,
   onOpenDailyLog,
   onOpenPdf,
+  onOpenGoalManager,
 }) => {
   const todayKey = getTodayKey();
   const todayDate = parseDateKey(todayKey);
@@ -468,11 +470,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
             <button
               type="button"
-              onClick={() => setShowAddGoal((prev) => !prev)}
+              onClick={() => (onOpenGoalManager ? onOpenGoalManager() : setShowAddGoal((prev) => !prev))}
               className="flex items-center gap-1 rounded-xl border border-border-subtle bg-bg-base px-3 py-1.5 text-xs text-zinc-200 hover:border-accent-mint"
             >
               <Plus className="h-3.5 w-3.5 text-accent-mint" />
-              새 목표
+              목표 설정
             </button>
           </div>
 

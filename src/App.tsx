@@ -5,6 +5,7 @@ import { CalendarView } from './components/calendar/CalendarView';
 import { EventModal } from './components/calendar/EventModal';
 import { DailyLogScreen } from './components/daily-log/DailyLogScreen';
 import { DiaryPdfModal } from './components/daily-log/DiaryPdfModal';
+import { GoalManagerModal } from './components/daily-log/GoalManagerModal';
 import { TodoView } from './components/todos/TodoView';
 import { useAppStore } from './hooks/useAppStore';
 import { CalendarEvent, MainTab } from './types';
@@ -19,6 +20,7 @@ export function App() {
   const [eventModalDate, setEventModalDate] = useState<string>(getTodayKey());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
 
   if (!store.loaded) {
     return (
@@ -144,6 +146,7 @@ export function App() {
             onSave={store.saveDailyLog}
             onClose={() => setActiveTab('calendar')}
             onOpenPdf={() => setPdfModalOpen(true)}
+            onOpenGoalManager={() => setGoalModalOpen(true)}
             onToggleCategoryCollapse={store.toggleHabitCategoryCollapse}
             onAddHabitItem={store.addHabitItem}
             onDeleteHabitItem={store.deleteHabitItem}
@@ -158,6 +161,7 @@ export function App() {
             onAddGoal={store.addGoal}
             onOpenDailyLog={openDailyLogForDate}
             onOpenPdf={() => setPdfModalOpen(true)}
+            onOpenGoalManager={() => setGoalModalOpen(true)}
           />
         )}
       </main>
@@ -242,6 +246,16 @@ export function App() {
         habitCategories={store.habitCategories}
         goals={store.goals}
         onClose={() => setPdfModalOpen(false)}
+      />
+
+      {/* 목표 설정 모달 */}
+      <GoalManagerModal
+        isOpen={goalModalOpen}
+        goals={store.goals}
+        onClose={() => setGoalModalOpen(false)}
+        onAddGoal={store.addGoal}
+        onUpdateGoal={store.updateGoal}
+        onDeleteGoal={store.deleteGoal}
       />
     </div>
   );

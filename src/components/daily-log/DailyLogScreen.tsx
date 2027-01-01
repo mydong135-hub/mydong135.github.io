@@ -57,6 +57,7 @@ interface DailyLogScreenProps {
   onSave: (log: DailyLog) => void;
   onClose?: () => void;
   onOpenPdf?: () => void;
+  onOpenGoalManager?: () => void;
   onToggleCategoryCollapse: (categoryId: string) => void;
   onAddHabitItem: (categoryId: string, item: Omit<HabitItem, 'id'>) => void;
   onDeleteHabitItem: (categoryId: string, itemId: string) => void;
@@ -74,6 +75,7 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
   onSave,
   onClose,
   onOpenPdf,
+  onOpenGoalManager,
   onToggleCategoryCollapse,
   onAddHabitItem,
   onDeleteHabitItem,
@@ -466,7 +468,19 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
 
       {/* 4. 목표 연속 달성(스트릭) 체크리스트 */}
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-4">
-        <h3 className="mb-3 text-sm font-semibold text-zinc-100">목표 체크리스트</h3>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-zinc-100">목표 체크리스트</h3>
+          {onOpenGoalManager && (
+            <button
+              type="button"
+              onClick={onOpenGoalManager}
+              className="flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-base px-2.5 py-1 text-xs font-medium text-zinc-300 hover:border-accent-mint hover:text-accent-mint"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              목표 설정
+            </button>
+          )}
+        </div>
         <div className="space-y-2">
           {goals.map((goal) => {
             const done = completedGoalIds.includes(goal.id);
