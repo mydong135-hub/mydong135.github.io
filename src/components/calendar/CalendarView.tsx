@@ -700,7 +700,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="space-y-4">
             <div className="rounded-2xl border border-border-subtle bg-bg-surface p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-zinc-200">오늘의 기록 (Daylio)</h2>
+                <h2 className="text-sm font-semibold text-zinc-200">mydong_diary</h2>
                 <button
                   type="button"
                   onClick={() => onOpenDailyLog(selectedDate)}

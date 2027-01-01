@@ -4,6 +4,7 @@ import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { CalendarView } from './components/calendar/CalendarView';
 import { EventModal } from './components/calendar/EventModal';
 import { DailyLogScreen } from './components/daily-log/DailyLogScreen';
+import { DiaryPdfModal } from './components/daily-log/DiaryPdfModal';
 import { TodoView } from './components/todos/TodoView';
 import { useAppStore } from './hooks/useAppStore';
 import { CalendarEvent, MainTab } from './types';
@@ -17,6 +18,7 @@ export function App() {
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [eventModalDate, setEventModalDate] = useState<string>(getTodayKey());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
   if (!store.loaded) {
     return (
@@ -46,7 +48,7 @@ export function App() {
   const navItems: Array<{ id: MainTab; label: string; icon: React.ReactNode }> = [
     { id: 'calendar', label: '캘린더', icon: <CalendarDays className="h-5 w-5" /> },
     { id: 'todos', label: '할 일', icon: <CheckSquare className="h-5 w-5" /> },
-    { id: 'daily_log', label: '오늘의 기록', icon: <BookHeart className="h-5 w-5" /> },
+    { id: 'daily_log', label: 'mydong_diary', icon: <BookHeart className="h-5 w-5" /> },
     { id: 'analytics', label: '통계·집계', icon: <BarChart3 className="h-5 w-5" /> },
   ];
 
@@ -57,10 +59,12 @@ export function App() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-mint text-sm font-black text-black">
-              D
+              M
             </div>
             <div>
-              <span className="text-sm font-bold tracking-tight text-zinc-100">DayPlan</span>
+              <span className="text-sm font-bold tracking-tight text-zinc-100">
+                mydong_schedule
+              </span>
               <span className="ml-2 hidden text-[11px] text-zinc-400 sm:inline">
                 일정 · 습관 · 기분 올인원
               </span>
@@ -139,6 +143,7 @@ export function App() {
             onChangeDate={setLogDateKey}
             onSave={store.saveDailyLog}
             onClose={() => setActiveTab('calendar')}
+            onOpenPdf={() => setPdfModalOpen(true)}
             onToggleCategoryCollapse={store.toggleHabitCategoryCollapse}
             onAddHabitItem={store.addHabitItem}
             onDeleteHabitItem={store.deleteHabitItem}
@@ -152,6 +157,7 @@ export function App() {
             goals={store.goals}
             onAddGoal={store.addGoal}
             onOpenDailyLog={openDailyLogForDate}
+            onOpenPdf={() => setPdfModalOpen(true)}
           />
         )}
       </main>
@@ -188,7 +194,7 @@ export function App() {
             type="button"
             onClick={() => openDailyLogForDate(getTodayKey())}
             className="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-accent-mint text-black shadow-lg shadow-emerald-500/30"
-            aria-label="오늘의 기록 작성"
+            aria-label="mydong_diary 작성"
           >
             <Plus className="h-6 w-6" />
           </button>
@@ -196,12 +202,12 @@ export function App() {
           <button
             type="button"
             onClick={() => setActiveTab('daily_log')}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[10px] font-medium ${
+            className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium ${
               activeTab === 'daily_log' ? 'text-accent-mint' : 'text-zinc-400'
             }`}
           >
             <BookHeart className="h-5 w-5" />
-            기록
+            mydong_diary
           </button>
 
           <button
@@ -226,6 +232,16 @@ export function App() {
         onClose={() => setEventModalOpen(false)}
         onSave={store.upsertEvent}
         onDelete={store.deleteEvent}
+      />
+
+      {/* 일기 PDF 내보내기 모달 */}
+      <DiaryPdfModal
+        isOpen={pdfModalOpen}
+        initialDate={logDateKey}
+        dailyLogs={store.dailyLogs}
+        habitCategories={store.habitCategories}
+        goals={store.goals}
+        onClose={() => setPdfModalOpen(false)}
       />
     </div>
   );

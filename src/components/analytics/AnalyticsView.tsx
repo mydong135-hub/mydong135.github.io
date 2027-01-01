@@ -1,5 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Award, Check, ChevronLeft, ChevronRight, Flame, Plus, Target, TrendingUp } from 'lucide-react';
+import {
+  Award,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FileDown,
+  Flame,
+  Image as ImageIcon,
+  Plus,
+  Target,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import {
   computeActivityCounts,
   computeGoalStats,
@@ -10,6 +22,7 @@ import {
 import { DailyLog, HabitCategory, HabitGoal, MoodLevel } from '../../types';
 import {
   buildMonthCells,
+  formatKoreanDate,
   getTodayKey,
   parseDateKey,
   WEEKDAYS_KO,
@@ -21,9 +34,10 @@ interface AnalyticsViewProps {
   goals: HabitGoal[];
   onAddGoal: (goal: Omit<HabitGoal, 'id'>) => void;
   onOpenDailyLog: (dateKey: string) => void;
+  onOpenPdf?: () => void;
 }
 
-type AnalyticsTab = 'mood' | 'goals' | 'mood_calendar';
+type AnalyticsTab = 'mood' | 'goals' | 'mood_calendar' | 'photos';
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   dailyLogs,
@@ -31,6 +45,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   goals,
   onAddGoal,
   onOpenDailyLog,
+  onOpenPdf,
 }) => {
   const todayKey = getTodayKey();
   const todayDate = parseDateKey(todayKey);
@@ -43,6 +58,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [newGoalName, setNewGoalName] = useState('');
   const [newGoalIcon, setNewGoalIcon] = useState('🎯');
+
+  const [photoScope, setPhotoScope] = useState<'all' | 'month'>('all');
+  const [lightboxPhoto, setLightboxPhoto] = useState<{
+    src: string;
+    date: string;
+    mood: MoodLevel;
+    memo: string;
+  } | null>(null);
 
   const shiftMonth = (delta: number) => {
     const d = new Date(viewYear, viewMonth + delta, 1);
@@ -125,27 +148,40 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </button>
         </div>
 
-        <div className="flex rounded-xl border border-border-subtle bg-bg-base p-0.5 text-xs">
-          {(
-            [
-              ['mood', '기분 분석'],
-              ['mood_calendar', '기분 월별 달력'],
-              ['goals', '목표 분석'],
-            ] as const
-          ).map(([key, label]) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border border-border-subtle bg-bg-base p-0.5 text-xs">
+            {(
+              [
+                ['mood', '기분 분석'],
+                ['mood_calendar', '기분 월별 달력'],
+                ['goals', '목표 분석'],
+                ['photos', '사진첩'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                  tab === key
+                    ? 'bg-accent-mint text-black'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {onOpenPdf && (
             <button
-              key={key}
               type="button"
-              onClick={() => setTab(key)}
-              className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                tab === key
-                  ? 'bg-accent-mint text-black'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
+              onClick={onOpenPdf}
+              className="flex items-center gap-1 rounded-xl border border-border-subtle bg-bg-base px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-accent-mint hover:text-accent-mint"
             >
-              {label}
+              <FileDown className="h-3.5 w-3.5" />
+              일기 PDF
             </button>
-          ))}
+          )}
         </div>
       </div>
 
@@ -601,6 +637,169 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* 4. 사진만 모아보기 (사진첩) */}
+      {tab === 'photos' && (() => {
+        const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`;
+        const photoEntries = Object.values(dailyLogs)
+          .filter((log) => log.photos.length > 0 && (photoScope === 'all' || log.date.startsWith(monthPrefix)))
+          .sort((a, b) => b.date.localeCompare(a.date));
+        const totalPhotos = photoEntries.reduce((sum, l) => sum + l.photos.length, 0);
+
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-bg-surface p-4">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-accent-mint" />
+                <span className="text-sm font-semibold text-zinc-100">
+                  mydong_diary 사진첩
+                </span>
+                <span className="rounded-full bg-accent-mintSoft px-2 py-0.5 text-xs font-semibold text-accent-mint">
+                  {totalPhotos}장
+                </span>
+              </div>
+
+              <div className="flex rounded-xl border border-border-subtle bg-bg-base p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPhotoScope('all')}
+                  className={`rounded-lg px-3 py-1 font-medium transition ${
+                    photoScope === 'all' ? 'bg-accent-mint text-black' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  전체 기간
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPhotoScope('month')}
+                  className={`rounded-lg px-3 py-1 font-medium transition ${
+                    photoScope === 'month' ? 'bg-accent-mint text-black' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {viewMonth + 1}월만 보기
+                </button>
+              </div>
+            </div>
+
+            {photoEntries.length === 0 ? (
+              <div className="rounded-2xl border border-border-subtle bg-bg-surface p-10 text-center">
+                <p className="text-sm font-medium text-zinc-300">저장된 사진이 없습니다.</p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  mydong_diary에서 하루 최대 10장까지 사진을 첨부해 보세요.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {photoEntries.map((log) => (
+                  <div
+                    key={log.date}
+                    className="rounded-2xl border border-border-subtle bg-bg-surface p-4"
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => onOpenDailyLog(log.date)}
+                        className="flex items-center gap-2 text-left hover:text-accent-mint"
+                      >
+                        <span
+                          className="flex h-6 w-6 items-center justify-center rounded-full text-xs"
+                          style={{ backgroundColor: MOOD_META[log.mood].color }}
+                        >
+                          {MOOD_META[log.mood].emoji}
+                        </span>
+                        <span className="text-sm font-semibold text-zinc-100">
+                          {formatKoreanDate(log.date)}
+                        </span>
+                        <span className="text-xs text-zinc-400">({log.photos.length}장)</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                      {log.photos.map((src, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() =>
+                            setLightboxPhoto({
+                              src,
+                              date: log.date,
+                              mood: log.mood,
+                              memo: log.memo,
+                            })
+                          }
+                          className="group aspect-square overflow-hidden rounded-xl border border-border-subtle bg-bg-base"
+                        >
+                          <img
+                            src={src}
+                            alt={`${log.date} 사진 ${idx + 1}`}
+                            className="h-full w-full object-cover transition group-hover:scale-105"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* 사진 크게 보기 라이트박스 */}
+      {lightboxPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxPhoto(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-3xl overflow-hidden rounded-2xl border border-border-subtle bg-bg-surface"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-xs"
+                  style={{ backgroundColor: MOOD_META[lightboxPhoto.mood].color }}
+                >
+                  {MOOD_META[lightboxPhoto.mood].emoji}
+                </span>
+                <span className="text-sm font-semibold text-zinc-100">
+                  {formatKoreanDate(lightboxPhoto.date)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetDate = lightboxPhoto.date;
+                    setLightboxPhoto(null);
+                    onOpenDailyLog(targetDate);
+                  }}
+                  className="rounded-lg bg-accent-mintSoft px-2.5 py-1 text-xs font-medium text-accent-mint hover:bg-accent-mint/25"
+                >
+                  일기 열기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxPhoto(null)}
+                  className="rounded-lg p-1 text-zinc-400 hover:bg-bg-hover hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+            <img
+              src={lightboxPhoto.src}
+              alt="선택된 사진"
+              className="max-h-[70vh] w-full object-contain bg-black"
+            />
+            {lightboxPhoto.memo && (
+              <p className="border-t border-border-subtle p-3 text-xs text-zinc-300">
+                {lightboxPhoto.memo}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>

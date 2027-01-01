@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  FileDown,
   Flame,
   Mic,
   Plus,
@@ -15,6 +16,36 @@ import { computeGoalStats, MOOD_META } from '../../services/analyticsService';
 import { DailyLog, HabitCategory, HabitGoal, HabitItem, MoodLevel } from '../../types';
 import { getNowTimeString, parseDateKey } from '../../utils/dateUtils';
 
+const MAX_PHOTOS_PER_DAY = 10;
+
+async function compressImageToDataUrl(file: File, maxDim = 1000, quality = 0.72): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read error'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 interface DailyLogScreenProps {
   dateKey: string;
   existingLog?: DailyLog;
@@ -24,6 +55,7 @@ interface DailyLogScreenProps {
   onChangeDate: (newDate: string) => void;
   onSave: (log: DailyLog) => void;
   onClose?: () => void;
+  onOpenPdf?: () => void;
   onToggleCategoryCollapse: (categoryId: string) => void;
   onAddHabitItem: (categoryId: string, item: Omit<HabitItem, 'id'>) => void;
   onDeleteHabitItem: (categoryId: string, itemId: string) => void;
@@ -40,6 +72,7 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
   onChangeDate,
   onSave,
   onClose,
+  onOpenPdf,
   onToggleCategoryCollapse,
   onAddHabitItem,
   onDeleteHabitItem,
@@ -113,18 +146,12 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
     );
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    files.slice(0, 4 - photos.length).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setPhotos((prev) => [...prev, reader.result as string].slice(0, 4));
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, MAX_PHOTOS_PER_DAY - photos.length);
     e.target.value = '';
+    if (files.length === 0) return;
+    const compressed = await Promise.all(files.map((file) => compressImageToDataUrl(file)));
+    setPhotos((prev) => [...prev, ...compressed].slice(0, MAX_PHOTOS_PER_DAY));
   };
 
   const handleAddCustomHabit = (categoryId: string) => {
@@ -164,20 +191,21 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 pb-10">
-      {/* 상단 바: 닫기 + 날짜/시간 선택기 + 저장 */}
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-bg-surface/95 px-4 py-3 backdrop-blur-md">
-        {onClose ? (
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-zinc-400 hover:bg-bg-hover hover:text-zinc-100"
-            aria-label="닫기"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        ) : (
-          <span className="text-xs font-semibold text-accent-mint">오늘의 기록</span>
-        )}
+      {/* 상단 바: 닫기 + mydong_diary + 날짜/시간 선택기 + PDF/저장 */}
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-bg-surface/95 px-4 py-3 backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1.5 text-zinc-400 hover:bg-bg-hover hover:text-zinc-100"
+              aria-label="닫기"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
+          <span className="text-xs font-bold text-accent-mint">mydong_diary</span>
+        </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
           <input
@@ -194,14 +222,27 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
           />
         </div>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          className="flex items-center gap-1 rounded-full bg-accent-mint px-4 py-2 text-xs font-bold text-black transition hover:bg-emerald-400"
-        >
-          <Check className="h-4 w-4" />
-          {savedFeedback ? '저장됨!' : '저장'}
-        </button>
+        <div className="flex items-center gap-1.5">
+          {onOpenPdf && (
+            <button
+              type="button"
+              onClick={onOpenPdf}
+              className="flex items-center gap-1 rounded-full border border-border-subtle bg-bg-base px-3 py-2 text-xs font-medium text-zinc-200 hover:border-accent-mint hover:text-accent-mint"
+              title="일기 PDF로 저장"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">PDF</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            className="flex items-center gap-1 rounded-full bg-accent-mint px-4 py-2 text-xs font-bold text-black transition hover:bg-emerald-400"
+          >
+            <Check className="h-4 w-4" />
+            {savedFeedback ? '저장됨!' : '저장'}
+          </button>
+        </div>
       </div>
 
       {/* 1. 5단계 기분 선택 (Daylio 스타일) */}
@@ -477,11 +518,13 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
         {/* 사진 첨부 */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-400">사진 ({photos.length}/4)</span>
+            <span className="text-xs font-medium text-zinc-400">
+              사진 ({photos.length}/{MAX_PHOTOS_PER_DAY})
+            </span>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              disabled={photos.length >= 4}
+              disabled={photos.length >= MAX_PHOTOS_PER_DAY}
               className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base px-3 py-1.5 text-xs text-zinc-200 hover:border-accent-mint disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5 text-accent-mint" />
@@ -497,7 +540,7 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
             />
           </div>
           {photos.length > 0 && (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {photos.map((src, idx) => (
                 <div key={idx} className="group relative aspect-square overflow-hidden rounded-xl border border-border-subtle">
                   <img src={src} alt={`첨부 사진 ${idx + 1}`} className="h-full w-full object-cover" />
