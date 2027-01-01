@@ -44,10 +44,10 @@ export const defaultHabitCategories: HabitCategory[] = [
       { id: 'food_restaurant', name: '식당', icon: '🍽️' },
       { id: 'food_delivery', name: '배달', icon: '🛵' },
       { id: 'food_nomeat', name: '고기 안 먹기', icon: '🥬' },
-      { id: 'food_nosugar', name: '단 음식 미섭취', icon: '🍬' },
-      { id: 'food_nosoda', name: '소다 미섭취', icon: '🥤' },
-      { id: 'food_noalcohol', name: '금주', icon: '🍸' },
-      { id: 'food_noramen', name: '라면끊기', icon: '🍜' },
+      { id: 'food_nosugar', name: '단 음식 미섭취', icon: '🍬', prohibited: true },
+      { id: 'food_nosoda', name: '소다 미섭취', icon: '🥤', prohibited: true },
+      { id: 'food_noalcohol', name: '금주', icon: '🍸', prohibited: true },
+      { id: 'food_noramen', name: '라면끊기', icon: '🍜', prohibited: true },
     ],
   },
   {
@@ -133,6 +133,7 @@ export const defaultGoals: HabitGoal[] = [
     description: '더 건강한 생활 — 매일 금주 유지하기',
     targetDaysPerWeek: 7,
     color: '#10B981',
+    prohibited: true,
   },
   {
     id: 'goal_saving',

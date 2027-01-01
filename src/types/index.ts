@@ -78,6 +78,7 @@ export interface HabitItem {
   id: string;
   name: string;
   icon: string; // lucide icon key or emoji
+  prohibited?: boolean;
 }
 
 export interface HabitCategory {
@@ -94,6 +95,7 @@ export interface HabitGoal {
   description: string;
   targetDaysPerWeek: number;
   color: string;
+  prohibited?: boolean;
 }
 
 export interface AppSettings {

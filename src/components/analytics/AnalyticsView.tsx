@@ -27,6 +27,7 @@ import {
   parseDateKey,
   WEEKDAYS_KO,
 } from '../../utils/dateUtils';
+import { HabitIcon } from '../common/HabitIcon';
 
 interface AnalyticsViewProps {
   dailyLogs: Record<string, DailyLog>;
@@ -459,7 +460,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                       : 'border-border-subtle bg-bg-base text-zinc-300 hover:border-border-strong'
                   }`}
                 >
-                  <span>{g.icon}</span>
+                  <HabitIcon id={g.id} icon={g.icon} prohibited={g.prohibited} className="h-5 w-5" />
                   {g.name}
                 </button>
               ))}
@@ -509,7 +510,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
                 <div className="flex items-center gap-3">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-mintSoft text-2xl">
-                    {activeGoal.icon}
+                    <HabitIcon
+                      id={activeGoal.id}
+                      icon={activeGoal.icon}
+                      prohibited={activeGoal.prohibited}
+                      className="h-9 w-9"
+                    />
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-zinc-100">{activeGoal.name}</h2>

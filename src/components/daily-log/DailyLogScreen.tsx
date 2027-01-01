@@ -15,6 +15,7 @@ import {
 import { computeGoalStats, MOOD_META } from '../../services/analyticsService';
 import { DailyLog, HabitCategory, HabitGoal, HabitItem, MoodLevel } from '../../types';
 import { getNowTimeString, parseDateKey } from '../../utils/dateUtils';
+import { HabitIcon } from '../common/HabitIcon';
 
 const MAX_PHOTOS_PER_DAY = 10;
 
@@ -372,7 +373,12 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
                                 : 'border-border-subtle bg-bg-base text-zinc-200'
                             }`}
                           >
-                            {item.icon}
+                            <HabitIcon
+                              id={item.id}
+                              icon={item.icon}
+                              prohibited={item.prohibited}
+                              className="h-9 w-9"
+                            />
                           </div>
                           <span
                             className={`line-clamp-1 text-[11px] ${
@@ -486,7 +492,12 @@ export const DailyLogScreen: React.FC<DailyLogScreenProps> = ({
                   >
                     <Check className="h-3.5 w-3.5" />
                   </div>
-                  <span className="text-lg">{goal.icon}</span>
+                  <HabitIcon
+                    id={goal.id}
+                    icon={goal.icon}
+                    prohibited={goal.prohibited}
+                    className="h-7 w-7 text-lg"
+                  />
                   <div>
                     <p className="text-sm font-semibold text-zinc-100">{goal.name}</p>
                     <p className="text-[11px] text-zinc-400">{goal.description}</p>
